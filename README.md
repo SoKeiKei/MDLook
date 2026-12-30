@@ -203,7 +203,7 @@ Scripts/uninstall.sh
 
 ## 📝 更新记录
 
-### 1.1
+### 1.1 (2026-12-30)
 
 **新增**
 - 复制：支持 `⌘C`、`⌘A`、右键拷贝，代码块有「复制」按钮，顶部可「复制全文」。
@@ -229,7 +229,7 @@ Scripts/uninstall.sh
 - 扩展新增只读文件权限和网络权限声明，原因见[安全防护](#-安全防护)。
 - 卸载脚本只删除「应用程序」与本项目构建目录中的 MDLook。
 
-### 1.0
+### 1.0 (2026-05-25)
 - 首个版本。
 
 ---
@@ -446,7 +446,7 @@ Open these sample files in Finder and press **Space**:
 
 ## 📝 Changelog
 
-### 1.1
+### 1.1 (2026-12-30)
 
 **Added**
 - Copying: `⌘C`, `⌘A` and the context menu work, code blocks have a Copy button, and Copy All copies the source.
@@ -472,7 +472,7 @@ Open these sample files in Finder and press **Space**:
 - The extension now declares read-only file access and the network entitlement; see [Security](#-security).
 - The uninstall script only removes MDLook from the Applications folders and this project's build output.
 
-### 1.0
+### 1.0 (2026-05-25)
 - First release.
 
 ---
