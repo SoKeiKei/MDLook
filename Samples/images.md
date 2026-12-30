@@ -16,4 +16,8 @@ This remote image should be blocked by default:
 
 ![Remote sample](https://upload.wikimedia.org/wikipedia/commons/4/48/Markdown-mark.svg "Remote Markdown logo")
 
-Open MDLook and enable "Allow Remote Images" to verify the same network image can load in Quick Look.
+Images in a parent folder and HTML images with a size should also render:
+
+![App window](../Assets/README/app-window.png)
+
+<img src="assets/sample.svg" width="80"> inline with text

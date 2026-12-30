@@ -2,7 +2,7 @@ import SwiftUI
 import AppKit
 
 struct ContentView: View {
-    @State private var language: AppLanguage = .chinese
+    @State private var language = AppPreferences().language
     @State private var isRenderingEnabled = AppPreferences().isRenderingEnabled
     @State private var isExtensionEnabled = false
     @State private var refreshErrorMessage: String?
@@ -83,7 +83,7 @@ struct ContentView: View {
                 HStack(alignment: .bottom, spacing: 8) {
                     Text("MDLook")
                         .font(.system(size: 30, weight: .semibold))
-                    Text("v1.0")
+                    Text("v\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?")")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .padding(.bottom, 4)
@@ -108,6 +108,7 @@ struct ContentView: View {
 
             Button {
                 language = language.toggled
+                AppPreferences().language = language
             } label: {
                 Label(copy.toggleLanguageTitle, systemImage: "globe")
             }

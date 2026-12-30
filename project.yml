@@ -2,7 +2,7 @@ name: MDLook
 options:
   bundleIdPrefix: com.sokei
   deploymentTarget:
-    macOS: "26.0"
+    macOS: "15.0"
 packages:
   swift-markdown:
     url: https://github.com/swiftlang/swift-markdown.git

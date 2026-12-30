@@ -1,0 +1,26 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Core tests
+        run: swift run -c release MarkdownPreviewCoreTestRunner
+      - name: App support tests
+        run: swift run -c release MDLookAppLocalizationTestRunner
+  app:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build app
+        run: >
+          xcodebuild -project MDLook.xcodeproj -scheme MDLook -configuration Release
+          -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO build

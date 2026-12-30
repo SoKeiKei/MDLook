@@ -4,6 +4,11 @@ public enum AppLanguage: String, CaseIterable, Equatable {
     case chinese
     case english
 
+    /// Chinese when it is the user's preferred system language, otherwise English.
+    public static var system: AppLanguage {
+        Locale.preferredLanguages.first?.hasPrefix("zh") == true ? .chinese : .english
+    }
+
     public var toggled: AppLanguage {
         switch self {
         case .chinese:
@@ -280,9 +285,9 @@ public struct AppCopy: Equatable {
     public var securityInstruction: String {
         switch language {
         case .chinese:
-            return "出于安全考虑，网络图片默认关闭，原始 HTML 标签始终被屏蔽。"
+            return "显示本地图片，拦截网络图片；HTML 只保留安全的排版标签，不运行任何脚本。"
         case .english:
-            return "Remote images are off by default, and raw HTML is always blocked."
+            return "Local images are shown, remote images are blocked. Only safe layout HTML is kept and no scripts run."
         }
     }
 

@@ -3,6 +3,7 @@ import Foundation
 public final class AppPreferences {
     public static let extensionBundleIdentifier = "com.sokei.MDLook.MDLookExtension"
     public static let renderingEnabledKey = "renderingEnabled"
+    public static let languageKey = "language"
 
     private let storageURL: URL
 
@@ -19,11 +20,21 @@ public final class AppPreferences {
             boolValue(forKey: Self.renderingEnabledKey, defaultValue: true)
         }
         set {
-            setBoolValue(newValue, forKey: Self.renderingEnabledKey)
+            setValue(newValue, forKey: Self.renderingEnabledKey)
         }
     }
 
 
+
+    /// Language of the app and of the text MDLook adds to previews.
+    public var language: AppLanguage {
+        get {
+            (readValues()?[Self.languageKey] as? String).flatMap(AppLanguage.init) ?? .system
+        }
+        set {
+            setValue(newValue.rawValue, forKey: Self.languageKey)
+        }
+    }
 
     public static func defaultStorageURL() -> URL {
         let bundleIdentifier = Bundle.main.bundleIdentifier
@@ -49,14 +60,14 @@ public final class AppPreferences {
 
     private func boolValue(forKey key: String, defaultValue: Bool) -> Bool {
         guard let values = readValues(),
-              let value = values[key] else {
+              let value = values[key] as? Bool else {
             return defaultValue
         }
 
         return value
     }
 
-    private func setBoolValue(_ value: Bool, forKey key: String) {
+    private func setValue(_ value: Any, forKey key: String) {
         var values = readValues() ?? [:]
         values[key] = value
 
@@ -71,11 +82,11 @@ public final class AppPreferences {
         try? data.write(to: storageURL, options: .atomic)
     }
 
-    private func readValues() -> [String: Bool]? {
+    private func readValues() -> [String: Any]? {
         guard let data = try? Data(contentsOf: storageURL) else {
             return nil
         }
 
-        return try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Bool]
+        return try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any]
     }
 }

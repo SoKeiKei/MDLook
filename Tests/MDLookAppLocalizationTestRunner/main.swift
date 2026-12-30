@@ -60,6 +60,11 @@ preferences.isRenderingEnabled = false
 
 expect(!preferences.isRenderingEnabled, "rendering disabled value should persist")
 
+preferences.language = .english
+expect(preferences.language == .english, "language should persist")
+preferences.language = .chinese
+expect(AppPreferences(storageURL: preferencesURL).language == .chinese, "language should persist across instances")
+
 let reloadedPreferences = AppPreferences(storageURL: preferencesURL)
 expect(!reloadedPreferences.isRenderingEnabled, "rendering disabled value should persist across instances")
 

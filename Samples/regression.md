@@ -270,3 +270,30 @@ $$
     第一行用于交代核心说明。
     
     - 第二行可以使用有序或无序列表。
+
+
+---
+
+## 10. 1.1 修复项 (Fixes in 1.1)
+
+- [跳到第 6 节](#6-表格与对齐-tables--alignment)：目录链接应能跳转
+- **这段要加粗：**后面紧跟文字；他说**“你好”**然后离开
+- <font color="orange">橙色文字</font>、<kbd>⌘</kbd> + <kbd>C</kbd>、H<sub>2</sub>O
+- 价格 $5 到 $10 元；公式 $a*b*c$ 与 $x_1 + x_2$
+- `a == b` 与 a == b 且 c == d；==**粗体**高亮==
+- 见 https://example.com/docs，然后继续
+- 代码保持原样：`handlers[i](a, b.c)`
+
+> [!TIP]
+> 提示框保留 **加粗**、[链接](https://example.com) 和 `代码`
+
+<div align="center">
+居中的 <b>HTML</b> 说明
+</div>
+
+<details open>
+<summary>可展开的内容</summary>
+
+里面的 **Markdown** 也会渲染。
+
+</details>

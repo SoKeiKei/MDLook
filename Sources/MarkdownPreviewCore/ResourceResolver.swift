@@ -7,47 +7,35 @@ struct ResourceResolver {
         self.sourceFileURL = sourceFileURL
     }
 
+    /// Only paths relative to the document (or absolute paths) are local; every URL scheme is blocked.
     func resolveImage(_ rawPath: String) -> ImageResolution {
-        guard let components = URLComponents(string: rawPath),
-              let scheme = components.scheme?.lowercased(),
-              !scheme.isEmpty
-        else {
-            return resolveLocalImage(rawPath)
+        if let scheme = URLComponents(string: rawPath)?.scheme, !scheme.isEmpty {
+            return .blockedRemote(rawPath)
         }
-
-        if scheme == "http" || scheme == "https" {
+        if rawPath.hasPrefix("//") {
             return .blockedRemote(rawPath)
         }
 
-        if scheme == "file" {
-            return .blockedRemote(rawPath)
-        }
-
-        return .blockedRemote(rawPath)
-    }
-
-    private func resolveLocalImage(_ rawPath: String) -> ImageResolution {
-        let baseDirectory = sourceFileURL.deletingLastPathComponent()
         let path = rawPath.removingPercentEncoding ?? rawPath
-        let candidate = URL(fileURLWithPath: path, relativeTo: baseDirectory)
-            .standardizedFileURL
-            .resolvingSymlinksInPath()
-        let basePath = baseDirectory.standardizedFileURL.resolvingSymlinksInPath().path
-        guard candidate.path == basePath || candidate.path.hasPrefix(basePath + "/") else {
-            return .blockedRemote(path)
-        }
-
-        guard FileManager.default.fileExists(atPath: candidate.path) else {
+        guard !path.isEmpty else {
             return .missing(path)
         }
-
-        return .local(candidate)
+        // GitHub links such as `logo.png?raw=true` point at the same file.
+        let withoutQuery = String(path.prefix { $0 != "?" && $0 != "#" })
+        for candidate in [path, withoutQuery] where !candidate.isEmpty {
+            let url = URL(fileURLWithPath: candidate, relativeTo: sourceFileURL.deletingLastPathComponent())
+                .standardizedFileURL
+                .resolvingSymlinksInPath()
+            if FileManager.default.fileExists(atPath: url.path) {
+                return .local(url)
+            }
+        }
+        return .missing(path)
     }
 }
 
 enum ImageResolution {
     case local(URL)
-    case remote(String)
     case missing(String)
     case blockedRemote(String)
 }

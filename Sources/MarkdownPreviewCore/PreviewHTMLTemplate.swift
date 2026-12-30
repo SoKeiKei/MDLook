@@ -1,12 +1,14 @@
 import Foundation
 
 enum PreviewHTMLTemplate {
-    static func document(body: String) -> String {
+    static func document(body: String, language: PreviewLanguage = .english) -> String {
         """
         <!doctype html>
-        <html>
+        <html lang="\(language == .chinese ? "zh-CN" : "en")">
         <head>
         <meta charset="utf-8">
+        <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src \(PreviewScheme.image): data:">
+        <meta http-equiv="x-dns-prefetch-control" content="off">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <style>
         :root {
@@ -84,6 +86,17 @@ enum PreviewHTMLTemplate {
         p, ul, ol, blockquote, pre, table, hr, figure { margin: 0 0 1em; }
         ul, ol { padding-left: 1.45em; }
         li > ul, li > ol { margin: .25em 0 .25em; }
+        li > p { margin-bottom: .35em; }
+        kbd {
+          font: .82em "SF Mono", Menlo, monospace;
+          border: 1px solid var(--border);
+          border-bottom-width: 2px;
+          border-radius: 4px;
+          background: var(--code-bg);
+          padding: .1em .4em;
+        }
+        details { margin: 0 0 1em; }
+        summary { cursor: default; font-weight: 600; }
         dl { margin: 0 0 1em; }
         dt { font-weight: 700; margin-top: .75em; }
         dd { margin: .2em 0 .45em 1.25em; color: var(--fg); }
@@ -134,6 +147,7 @@ enum PreviewHTMLTemplate {
           border-radius: 8px;
           padding: 12px 14px;
           max-width: 720px;
+          font-style: normal;
         }
         .callout-info { border-left-color: var(--callout-info); }
         .callout-note { border-left-color: var(--callout-note); }
@@ -141,10 +155,7 @@ enum PreviewHTMLTemplate {
         .callout-important { border-left-color: var(--callout-important); }
         .callout-warning { border-left-color: var(--callout-warning); }
         .callout-caution { border-left-color: var(--callout-caution); }
-        .callout strong {
-          display: inline-block;
-          margin-bottom: .15em;
-        }
+        .callout > p:first-child { margin-bottom: .25em; }
         code {
           font-family: "SF Mono", Menlo, Consolas, monospace;
           font-size: .92em;
@@ -161,6 +172,7 @@ enum PreviewHTMLTemplate {
           padding: 14px 16px;
         }
         .code-block {
+          position: relative;
           border: 1px solid var(--border);
           border-radius: 8px;
           overflow: hidden;
@@ -183,6 +195,27 @@ enum PreviewHTMLTemplate {
             linear-gradient(90deg, color-mix(in srgb, var(--link) 8%, transparent), transparent 46%),
             var(--code-bg);
         }
+        .copy-button {
+          font: 12px/1.4 -apple-system, BlinkMacSystemFont, sans-serif;
+          color: var(--muted);
+          background: var(--code-bg);
+          border: 1px solid var(--border);
+          border-radius: 5px;
+          padding: 1px 8px;
+          cursor: pointer;
+          -webkit-user-select: none;
+          user-select: none;
+        }
+        .copy-button:hover { color: var(--fg); text-decoration: none; }
+        .copy-button:active { opacity: .55; }
+        .code-block > .copy-button {
+          position: absolute;
+          top: 5px;
+          right: 8px;
+          z-index: 1;
+        }
+        .reading-meta .copy-button { margin-left: auto; }
+        .reading-meta, .code-block figcaption { -webkit-user-select: none; user-select: none; }
         .code-block pre {
           border: 0;
           border-radius: 0;
@@ -195,6 +228,12 @@ enum PreviewHTMLTemplate {
           border: 1px solid var(--code-border);
           border-radius: 4px;
           padding: .08em .28em;
+        }
+        .math-display {
+          display: block;
+          white-space: pre-wrap;
+          margin: .5em 0;
+          padding: 8px 12px;
         }
         .math-block {
           border: 1px solid var(--border);
@@ -237,17 +276,22 @@ enum PreviewHTMLTemplate {
           border: 0;
           padding: 0;
           white-space: pre;
+          tab-size: 4;
         }
         .tok-keyword { color: #cf222e; font-weight: 600; }
         .tok-string { color: #0a7b42; }
         .tok-comment { color: var(--muted); font-style: italic; }
         .tok-key { color: #8250df; }
         .tok-number, .tok-literal { color: #0550ae; }
+        .tok-added { color: #116329; background: rgba(46, 160, 67, .15); }
+        .tok-removed { color: #a40e26; background: rgba(248, 81, 73, .13); }
         @media (prefers-color-scheme: dark) {
           .tok-keyword { color: #ff7b72; }
           .tok-string { color: #7ee787; }
           .tok-key { color: #d2a8ff; }
           .tok-number, .tok-literal { color: #79c0ff; }
+          .tok-added { color: #7ee787; }
+          .tok-removed { color: #ffa198; }
         }
         table {
           border-collapse: collapse;
@@ -260,6 +304,8 @@ enum PreviewHTMLTemplate {
           padding: 6px 10px;
           text-align: left;
         }
+        th[align="center"], td[align="center"] { text-align: center; }
+        th[align="right"], td[align="right"] { text-align: right; }
         th { background: var(--code-bg); }
         tr:nth-child(even) td { background: color-mix(in srgb, var(--code-bg) 38%, transparent); }
         img {
@@ -275,21 +321,28 @@ enum PreviewHTMLTemplate {
           background: color-mix(in srgb, var(--code-bg) 46%, transparent);
         }
         .markdown-image {
-          display: block;
-          width: auto;
           max-width: 100%;
-          margin: 0 auto;
-          background: var(--code-bg);
+          vertical-align: middle;
         }
+        .image-figure .markdown-image {
+          display: block;
+          margin: 0 auto;
+        }
+        math { font-size: 1.12em; }
+        .math-rendered {
+          margin: 0 0 1em;
+          padding: .4em 0;
+          overflow-x: auto;
+          overflow-y: hidden;
+        }
+        mtable.math-aligned > mtr > mtd:nth-child(even) { padding-left: .15em; }
+        mtable.math-aligned > mtr > mtd:nth-child(odd) { padding-right: 0; }
         .image-figure figcaption {
           color: var(--muted);
           font-style: italic;
           font-size: 13px;
           text-align: center;
           padding: 10px 16px;
-        }
-        .image-remote figcaption::before {
-          content: "remote · ";
         }
         .task-list-item { list-style: none; margin-left: -1.4em; }
         .task-list-item label {
@@ -406,12 +459,13 @@ enum PreviewHTMLTemplate {
         """
     }
 
-    static func sourceDocument(markdown: String, fileName: String) -> String {
+    static func sourceDocument(markdown: String, fileName: String, language: PreviewLanguage = .english) -> String {
         document(
             body: """
-            <p class="source-mode-label">Rendered preview is disabled. Showing Markdown source for \(HTMLEscaping.text(fileName)).</p>
+            <p class="source-mode-label">\(HTMLEscaping.text(PreviewStrings(language: language).sourceMode(fileName)))</p>
             <pre class="source-mode"><code>\(HTMLEscaping.text(markdown))</code></pre>
-            """
+            """,
+            language: language
         )
     }
 }

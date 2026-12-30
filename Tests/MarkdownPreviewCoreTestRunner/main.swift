@@ -49,7 +49,7 @@ private func rendersCommonMarkdownBlocks() throws {
     )
 
     assert(result.html.contains("<!doctype html>"), "missing doctype")
-    assert(result.html.contains("<h1>标题 Title</h1>"), "missing h1")
+    assert(result.html.contains("<h1 id=\"标题-title\">标题 Title</h1>"), "missing h1")
     assert(result.html.contains("<strong>bold</strong>"), "missing bold")
     assert(result.html.contains("<em>italic</em>"), "missing italic")
     assert(result.html.contains(#"<a class="link-external" href="https://example.com">link</a>"#), "missing external link")
@@ -171,8 +171,8 @@ private func rendersAdditionalCommonMarkdown() throws {
     assert(result.html.contains(#"<summary>front matter</summary>"#), "missing front matter summary")
     assert(result.html.contains(#"<span class="tok-key">title</span>: Front Matter"#), "missing rendered front matter key")
     assert(result.html.contains(#"<span class="tok-key">draft</span>: <span class="tok-literal">false</span>"#), "missing rendered front matter literal")
-    assert(result.html.contains("<h1>Setext Title</h1>"), "missing setext h1")
-    assert(result.html.contains("<h2>Setext Subtitle</h2>"), "missing setext h2")
+    assert(result.html.contains("<h1 id=\"setext-title\">Setext Title</h1>"), "missing setext h1")
+    assert(result.html.contains("<h2 id=\"setext-subtitle\">Setext Subtitle</h2>"), "missing setext h2")
     assert(result.html.contains("<hr>"), "missing horizontal rule")
     assert(result.html.contains(#"<code class="language-json">"#), "missing tilde fenced code block language")
     assert(result.html.contains("&quot;ok&quot;"), "missing tilde fenced code block key")
@@ -304,8 +304,8 @@ private func rendersHighlightAndCallouts() throws {
     )
 
     assert(result.html.contains("<mark>highlighted text</mark>"), "missing highlight mark")
-    assert(result.html.contains(#"Inline math <span class="math-source">E = mc^2</span> stays safe."#), "missing inline math source preview")
-    assert(result.html.contains(#"<figure class="math-block"><figcaption>math source preview</figcaption><pre><code>a^2 + b^2 = c^2</code></pre></figure>"#), "missing block math source preview")
+    assert(result.html.contains(#"Inline math <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>E</mi><mo>=</mo><mi>m</mi><msup><mi>c</mi><mn>2</mn></msup></mrow></math> stays safe."#), "missing inline math source preview")
+    assert(result.html.contains(#"<div class="math-rendered"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msup><mi>a</mi><mn>2</mn></msup><mo>+</mo>"#), "missing block math source preview")
     assert(result.html.contains(#"<blockquote class="callout callout-info">"#), "missing info callout")
     assert(result.html.contains(#"<strong>Info</strong>"#), "missing info callout title")
     assert(result.html.contains(#"<blockquote class="callout callout-warning">"#), "missing warning callout")
@@ -472,7 +472,7 @@ private func rendersActionableErrorPages() {
     assert(tooLargeHTML.contains("rendering source mode"), "missing source mode suggestion")
 
     let encodingHTML = PreviewErrorPage.html(for: .unsupportedEncoding)
-    assert(encodingHTML.contains("not valid UTF-8"), "missing encoding explanation")
+    assert(encodingHTML.contains("encoding"), "missing encoding explanation")
     assert(encodingHTML.contains("Save it as UTF-8"), "missing encoding recovery guidance")
 }
 
@@ -531,12 +531,22 @@ private func rendersReadingMetaAndStats() throws {
     """
     
     let result = try MarkdownRenderer().render(
-        RenderRequest(markdown: markdown, sourceFileURL: sourceURL, maxInputBytes: 2_000_000)
+        RenderRequest(markdown: markdown, sourceFileURL: sourceURL, maxInputBytes: 2_000_000, language: .chinese)
     )
     
     assert(result.html.contains(#"<div class="reading-meta">"#), "missing reading meta badge")
     assert(result.html.contains("约 18 字"), "incorrect word count stats")
     assert(result.html.contains("阅读约 1 分钟"), "incorrect reading time estimation")
+}
+
+// Developer helper: `swift run MarkdownPreviewCoreTestRunner --render input.md output.html`
+if CommandLine.arguments.count == 4, CommandLine.arguments[1] == "--render" {
+    let input = URL(fileURLWithPath: CommandLine.arguments[2])
+    let page = try MarkdownRenderer().render(
+        RenderRequest(markdown: TextDecoding.decode(Data(contentsOf: input)) ?? "", sourceFileURL: input, maxInputBytes: 2_000_000, language: .chinese, embedsLocalImages: true, showsCopyButtons: true)
+    )
+    try page.selfContainedHTML.write(to: URL(fileURLWithPath: CommandLine.arguments[3]), atomically: true, encoding: .utf8)
+    exit(0)
 }
 
 do {
@@ -557,6 +567,17 @@ do {
     try rendersSampleDocuments()
     try rendersImageSample()
     try rendersReadingMetaAndStats()
+    let failures = try runRegressionCases(sourceURL: sourceURL)
+    assert(failures.isEmpty, "\(failures.count) regression failures\n" + failures.joined(separator: "\n"))
+
+    try checksImagesAndEncodings()
+
+    let oversized = PreviewSourcePage.html(oversized: Data(String(repeating: "<b>行\n", count: 400_000).utf8), fileName: "a<b.md")
+    assert(oversized.contains("a&lt;b.md") && oversized.contains("&lt;b&gt;行"), "oversized file should show escaped source")
+    assert(oversized.utf8.count < 2_000_000 && !oversized.contains("\u{FFFD}"), "oversized source should be cut cleanly")
+
+    let slowest = try slowestStressCase(sourceURL: sourceURL)
+    assert(slowest.seconds < 5, "\(slowest.name) took \(slowest.seconds)s")
     print("MarkdownPreviewCoreTestRunner: all checks passed")
 } catch {
     fputs("FAIL: unexpected error \(error)\n", stderr)
